@@ -1,0 +1,21 @@
+<svg width="320" height="320" viewBox="0 0 320 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="320" height="320" fill="#4D4742"/>
+  <path d="M0 24H320" stroke="#8E8780" stroke-width="2" stroke-opacity=".34"/>
+  <path d="M0 56H320" stroke="#8E8780" stroke-width="2" stroke-opacity=".34"/>
+  <path d="M0 88H320" stroke="#8E8780" stroke-width="2" stroke-opacity=".34"/>
+  <path d="M0 120H320" stroke="#8E8780" stroke-width="2" stroke-opacity=".34"/>
+  <path d="M0 152H320" stroke="#8E8780" stroke-width="2" stroke-opacity=".34"/>
+  <path d="M0 184H320" stroke="#8E8780" stroke-width="2" stroke-opacity=".34"/>
+  <path d="M0 216H320" stroke="#8E8780" stroke-width="2" stroke-opacity=".34"/>
+  <path d="M0 248H320" stroke="#8E8780" stroke-width="2" stroke-opacity=".34"/>
+  <path d="M0 280H320" stroke="#8E8780" stroke-width="2" stroke-opacity=".34"/>
+  <path d="M32 0V320" stroke="#B6B0A8" stroke-width="2" stroke-opacity=".24"/>
+  <path d="M64 0V320" stroke="#B6B0A8" stroke-width="2" stroke-opacity=".24"/>
+  <path d="M96 0V320" stroke="#B6B0A8" stroke-width="2" stroke-opacity=".24"/>
+  <path d="M128 0V320" stroke="#B6B0A8" stroke-width="2" stroke-opacity=".24"/>
+  <path d="M160 0V320" stroke="#B6B0A8" stroke-width="2" stroke-opacity=".24"/>
+  <path d="M192 0V320" stroke="#B6B0A8" stroke-width="2" stroke-opacity=".24"/>
+  <path d="M224 0V320" stroke="#B6B0A8" stroke-width="2" stroke-opacity=".24"/>
+  <path d="M256 0V320" stroke="#B6B0A8" stroke-width="2" stroke-opacity=".24"/>
+  <path d="M288 0V320" stroke="#B6B0A8" stroke-width="2" stroke-opacity=".24"/>
+</svg>

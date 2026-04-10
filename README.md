@@ -1,36 +1,210 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🪵 Furniture Sunmica Visualizer (Advanced)
 
-## Getting Started
+A production-ready web application built with Next.js that allows users to upload furniture images and apply sunmica (laminate textures) with realistic preview using canvas-based rendering.
 
-First, run the development server:
+---
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# 🚀 Features
+
+- 📤 Upload custom furniture images
+- ✏️ Draw and edit selection (mask)
+- 🎨 Apply multiple sunmica textures
+- ⚡ Real-time preview rendering
+- 💾 Export high-quality final image
+- 📚 Texture catalog management
+- 🔄 Undo/Redo actions
+- 📱 Responsive UI
+
+---
+
+# 🧠 System Design
+
+## Core Pipeline
+
+```
+User Input → Canvas Render → Mask Creation → Texture Mapping → Blend → Output
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+# 🏗️ Architecture
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Frontend (Next.js)
 
-## Learn More
+- App Router
+- TypeScript
+- Tailwind CSS
 
-To learn more about Next.js, take a look at the following resources:
+## Canvas Engine
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Fabric.js (recommended)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Optional Backend
 
-## Deploy on Vercel
+- Node.js (API routes)
+- Storage (AWS S3 / Cloudinary)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+# 📁 Folder Structure
+
+```
+/app
+  /upload
+  /editor
+  /api
+
+/components
+  CanvasEditor.tsx
+  TexturePanel.tsx
+  Toolbar.tsx
+  Sidebar.tsx
+
+/lib
+  canvasEngine.ts
+  maskUtils.ts
+  textureUtils.ts
+
+/hooks
+  useCanvas.ts
+  useHistory.ts
+
+/public
+  /textures
+  /samples
+```
+
+---
+
+# 🔧 Core Modules Explained
+
+## 1. Canvas Engine
+
+Handles:
+
+- Image rendering
+- Object layers
+- Transform controls
+
+---
+
+## 2. Mask System
+
+User creates selectable regions:
+
+Types:
+
+- Rectangle
+- Polygon
+- Free draw
+
+---
+
+## 3. Texture Engine
+
+### Steps:
+
+1. Load texture
+2. Scale to mask
+3. Apply blending
+
+### Blend Modes:
+
+- multiply (realistic)
+- overlay (shine)
+- soft-light (subtle)
+
+---
+
+## 4. Export Engine
+
+```
+canvas.toDataURL("image/png")
+```
+
+---
+
+# ⚙️ Setup
+
+```bash
+npx create-next-app@latest furniture-visualizer --ts
+cd furniture-visualizer
+
+npm install fabric
+```
+
+---
+
+# ⚠️ SSR Handling
+
+```ts
+const CanvasEditor = dynamic(() => import("./CanvasEditor"), {
+  ssr: false,
+});
+```
+
+---
+
+# 🧪 Development Roadmap
+
+## Phase 1 (MVP)
+
+- Upload image
+- Display on canvas
+
+## Phase 2
+
+- Rectangle selection
+
+## Phase 3
+
+- Texture overlay
+
+## Phase 4
+
+- UI improvements
+
+## Phase 5
+
+- Export
+
+---
+
+# 🔮 Future Enhancements
+
+- 🤖 AI segmentation (auto-detect surfaces)
+- 🧱 3D visualization (Three.js)
+- ☁️ Cloud storage
+- 👥 Multi-user projects
+- 📊 Analytics dashboard
+
+---
+
+# ⚡ Performance Tips
+
+- Use offscreen canvas
+- Cache textures
+- Optimize image resolution
+
+---
+
+# 🔐 Security
+
+- Validate uploads
+- Limit file size
+- Sanitize inputs
+
+---
+
+# 📈 Business Use Cases
+
+- Furniture showrooms
+- Interior designers
+- Sales demos
+- Online catalogs
+
+---
+
+# 📜 License
+
+MIT
