@@ -1,6 +1,8 @@
 import type { TextureDefinition } from "@/lib/types";
 
 export const SAMPLE_IMAGE_SRC = "/samples/cabinet-showroom.svg";
+export const WARDROBE_IMAGE_SRC = "/samples/wardrobe-showroom.svg";
+export const TV_CABIN_IMAGE_SRC = "/samples/tv-cabin-showroom.svg";
 
 export const TEXTURES: TextureDefinition[] = [
   {

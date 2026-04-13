@@ -9,6 +9,7 @@ type ToolbarProps = {
   canUndo: boolean;
   canRedo: boolean;
   hasSelection: boolean;
+  selectionLocked: boolean;
   maskCount: number;
   onToolChange: (tool: EditorTool) => void;
   onBlendModeChange: (mode: BlendMode) => void;
@@ -23,6 +24,7 @@ type ToolbarProps = {
 
 const TOOL_LABELS: Record<EditorTool, string> = {
   inspect: "Inspect",
+  auto: "Auto Select",
   rect: "Rectangle",
   free: "Free Draw",
 };
@@ -36,6 +38,7 @@ export function Toolbar({
   canUndo,
   canRedo,
   hasSelection,
+  selectionLocked,
   maskCount,
   onToolChange,
   onBlendModeChange,
@@ -90,7 +93,7 @@ export function Toolbar({
           <button
             type="button"
             onClick={onDeleteSelected}
-            disabled={!hasSelection}
+            disabled={!hasSelection || selectionLocked}
             className="rounded-full border border-stone-900/10 bg-white px-4 py-2 text-sm font-semibold text-stone-700 transition enabled:hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Delete mask

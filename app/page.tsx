@@ -54,6 +54,12 @@ export default function Home() {
               >
                 Editor Route
               </Link>
+              <Link
+                href="/3d"
+                className="rounded-full border border-stone-900/15 bg-white/70 px-6 py-3 text-sm font-semibold text-stone-800 transition hover:bg-white"
+              >
+                3D Studio
+              </Link>
             </div>
             <div className="grid gap-3 pt-2 sm:grid-cols-2">
               {highlights.map((item) => (

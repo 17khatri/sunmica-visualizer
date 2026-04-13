@@ -35,6 +35,11 @@ function applyMaskPath(context: CanvasRenderingContext2D, mask: MaskShape) {
     return;
   }
 
+  if (mask.type === "bitmap") {
+    // Bitmap masks are rendered via alpha masking; they don't have a path.
+    return;
+  }
+
   if (mask.points.length === 0) {
     return;
   }
@@ -51,6 +56,17 @@ function drawMaskOutline(
   mask: MaskShape,
   selected: boolean,
 ) {
+  if (mask.type === "bitmap") {
+    const bbox = mask.bbox ?? { x: 0, y: 0, w: mask.width, h: mask.height };
+    context.save();
+    context.lineWidth = selected ? 4 : 2;
+    context.strokeStyle = selected ? "#f59e0b" : "rgba(255, 255, 255, 0.85)";
+    context.setLineDash(selected ? [12, 8] : []);
+    context.strokeRect(bbox.x, bbox.y, bbox.w, bbox.h);
+    context.restore();
+    return;
+  }
+
   context.save();
   context.beginPath();
   applyMaskPath(context, mask);
@@ -68,6 +84,88 @@ function drawTextureIntoMask(
   opacity: number,
   blendMode: GlobalCompositeOperation,
 ) {
+  if (mask.type === "bitmap") {
+    const bitmapMask = mask;
+    const bbox = bitmapMask.bbox ?? {
+      x: 0,
+      y: 0,
+      w: bitmapMask.width,
+      h: bitmapMask.height,
+    };
+    const w = Math.max(1, Math.floor(bbox.w));
+    const h = Math.max(1, Math.floor(bbox.h));
+    const x0 = Math.floor(bbox.x);
+    const y0 = Math.floor(bbox.y);
+
+    const offscreen = document.createElement("canvas");
+    offscreen.width = w;
+    offscreen.height = h;
+    const offCtx = offscreen.getContext("2d");
+    if (!offCtx) {
+      return;
+    }
+
+    // Tile texture across the bbox area.
+    const tileW = textureImage.width;
+    const tileH = textureImage.height;
+    for (let y = 0; y < h + tileH; y += tileH) {
+      for (let x = 0; x < w + tileW; x += tileW) {
+        offCtx.drawImage(textureImage, x, y, tileW, tileH);
+      }
+    }
+
+    // Build alpha mask for bbox.
+    const maskData = offCtx.createImageData(w, h);
+    let cursor = 0;
+    let value = 0;
+    let runRemaining = bitmapMask.rle.length > 0 ? bitmapMask.rle[0] : 0;
+    let runIndex = 0;
+
+    function advanceTo(target: number) {
+      while (
+        cursor + runRemaining <= target &&
+        runIndex < bitmapMask.rle.length - 1
+      ) {
+        cursor += runRemaining;
+        runIndex++;
+        value = value ? 0 : 1;
+        runRemaining = bitmapMask.rle[runIndex];
+      }
+    }
+
+    for (let yy = 0; yy < h; yy++) {
+      for (let xx = 0; xx < w; xx++) {
+        const imgX = x0 + xx;
+        const imgY = y0 + yy;
+        const idx = imgY * bitmapMask.width + imgX;
+        advanceTo(idx);
+        const alpha = value === 1 ? 255 : 0;
+        const off = (yy * w + xx) * 4;
+        maskData.data[off + 3] = alpha;
+      }
+    }
+
+    // Apply alpha mask using drawImage so compositing is respected (putImageData ignores it).
+    const maskCanvas = document.createElement("canvas");
+    maskCanvas.width = w;
+    maskCanvas.height = h;
+    const maskCtx = maskCanvas.getContext("2d");
+    if (!maskCtx) {
+      return;
+    }
+    maskCtx.putImageData(maskData, 0, 0);
+
+    offCtx.globalCompositeOperation = "destination-in";
+    offCtx.drawImage(maskCanvas, 0, 0);
+
+    context.save();
+    context.globalAlpha = opacity;
+    context.globalCompositeOperation = blendMode;
+    context.drawImage(offscreen, x0, y0);
+    context.restore();
+    return;
+  }
+
   const bounds = getMaskBounds(mask);
   const width = Math.max(bounds.width, 20);
   const height = Math.max(bounds.height, 20);

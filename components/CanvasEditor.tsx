@@ -19,20 +19,25 @@ import type {
   MaskShape,
   TextureDefinition,
 } from "@/lib/types";
-import { SAMPLE_IMAGE_SRC, TEXTURES, textureMap } from "@/lib/textureUtils";
+import {
+  SAMPLE_IMAGE_SRC,
+  TEXTURES,
+  textureMap,
+  TV_CABIN_IMAGE_SRC,
+  WARDROBE_IMAGE_SRC,
+} from "@/lib/textureUtils";
 import { useCanvas } from "@/hooks/useCanvas";
 import { useHistory } from "@/hooks/useHistory";
+import {
+  createEmptyDocument,
+  createTvCabinDocument,
+  createWardrobeDocument,
+} from "@/lib/furnitureTemplates";
 
-const DEFAULT_DOCUMENT: EditorDocument = {
-  masks: [],
-  selectedMaskId: null,
-  selectedTextureId: TEXTURES[0].id,
-  blendMode: "multiply",
-  textureOpacity: 0.78,
-};
+const DEFAULT_DOCUMENT: EditorDocument = createEmptyDocument(TEXTURES[0].id);
 
 const BLEND_OPTIONS: BlendMode[] = ["multiply", "overlay", "soft-light"];
-const TOOL_OPTIONS: EditorTool[] = ["inspect", "rect", "free"];
+const TOOL_OPTIONS: EditorTool[] = ["inspect", "auto", "rect", "free"];
 
 type DraftRect = {
   x: number;
@@ -56,7 +61,9 @@ function cloneDocument(document: EditorDocument): EditorDocument {
     masks: document.masks.map((mask) =>
       mask.type === "rect"
         ? { ...mask }
-        : { ...mask, points: mask.points.map((point) => ({ ...point })) },
+        : mask.type === "bitmap"
+          ? { ...mask, rle: [...mask.rle], bbox: mask.bbox ? { ...mask.bbox } : mask.bbox }
+          : { ...mask, points: mask.points.map((point) => ({ ...point })) },
     ),
   };
 }
@@ -101,6 +108,7 @@ export function CanvasEditor({
     [],
   );
   const [dragState, setDragState] = useState<DragState>(null);
+  const [autoSelectBusy, setAutoSelectBusy] = useState(false);
   const [statusMessage, setStatusMessage] = useState(
     "Load your own furniture photo or use the bundled sample scene.",
   );
@@ -204,6 +212,28 @@ export function CanvasEditor({
     setStatusMessage("Sample cabinet loaded. Draw a surface mask to begin.");
   }
 
+  function resetToWardrobeTemplate() {
+    setImageSource(WARDROBE_IMAGE_SRC);
+    history.reset(createWardrobeDocument(TEXTURES[0].id));
+    setDraftRect(null);
+    setDraftFreehand([]);
+    setTool("inspect");
+    setStatusMessage(
+      "Wardrobe template loaded. Click a door to auto-select it, then choose a sunmica for that door.",
+    );
+  }
+
+  function resetToTvCabinTemplate() {
+    setImageSource(TV_CABIN_IMAGE_SRC);
+    history.reset(createTvCabinDocument(TEXTURES[0].id));
+    setDraftRect(null);
+    setDraftFreehand([]);
+    setTool("inspect");
+    setStatusMessage(
+      "TV cabin template loaded. Click a drawer or the wall panel to auto-select it, then pick a sunmica for that region.",
+    );
+  }
+
   function handleCanvasPointerDown(event: React.PointerEvent<HTMLCanvasElement>) {
     if (!imageElement) {
       setStatusMessage("Upload or load an image before creating masks.");
@@ -212,6 +242,93 @@ export function CanvasEditor({
 
     const point = getCanvasPoint(event, imageElement, canvasRef.current);
     if (!point) {
+      return;
+    }
+
+    if (tool === "auto") {
+      if (autoSelectBusy) {
+        return;
+      }
+
+      void (async () => {
+        try {
+          setAutoSelectBusy(true);
+          setStatusMessage("Detecting region…");
+
+          const MAX_AUTO_DIM = 1024;
+          const scale = Math.min(
+            1,
+            MAX_AUTO_DIM / Math.max(imageElement.width, imageElement.height),
+          );
+          const inWidth = Math.max(1, Math.round(imageElement.width * scale));
+          const inHeight = Math.max(1, Math.round(imageElement.height * scale));
+
+          const canvas = document.createElement("canvas");
+          canvas.width = inWidth;
+          canvas.height = inHeight;
+          const ctx = canvas.getContext("2d", { willReadFrequently: true });
+          if (!ctx) {
+            setStatusMessage("Auto select unavailable (canvas context).");
+            return;
+          }
+
+          ctx.drawImage(imageElement, 0, 0, inWidth, inHeight);
+          const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+
+          const form = new FormData();
+          form.set("width", String(inWidth));
+          form.set("height", String(inHeight));
+          form.set("outWidth", String(imageElement.width));
+          form.set("outHeight", String(imageElement.height));
+          form.set("clickX", String(Math.floor((point.x / imageElement.width) * inWidth)));
+          form.set("clickY", String(Math.floor((point.y / imageElement.height) * inHeight)));
+          form.set(
+            "rgba",
+            new Blob([data.buffer], { type: "application/octet-stream" }),
+            "rgba.bin",
+          );
+
+          const res = await fetch("/api/segment/click", { method: "POST", body: form });
+          const payload = (await res.json()) as
+            | {
+                width: number;
+                height: number;
+                rle: number[];
+                bbox: { x: number; y: number; w: number; h: number };
+                confidence: number;
+              }
+            | { error: string };
+
+          if (!res.ok || "error" in payload) {
+            setStatusMessage(
+              "error" in payload
+                ? payload.error
+                : "Auto select failed. Please try again.",
+            );
+            return;
+          }
+
+          commitDocument((draft) => {
+            const id = `auto-${Math.random().toString(36).slice(2, 10)}`;
+            draft.masks.push({
+              id,
+              type: "bitmap",
+              textureId: draft.selectedTextureId,
+              width: payload.width,
+              height: payload.height,
+              rle: payload.rle,
+              bbox: payload.bbox,
+              confidence: payload.confidence,
+              stageWidth: payload.width,
+              stageHeight: payload.height,
+            });
+            draft.selectedMaskId = id;
+          }, `Region detected (confidence ${Math.round(payload.confidence * 100)}%).`);
+        } finally {
+          setAutoSelectBusy(false);
+        }
+      })();
+
       return;
     }
 
@@ -227,13 +344,15 @@ export function CanvasEditor({
           selectedTextureId: topMostMask.textureId,
         });
 
-        if (topMostMask.type === "rect") {
+        if (topMostMask.type === "rect" && !topMostMask.locked) {
           setDragState({
             maskId: topMostMask.id,
             originX: point.x,
             originY: point.y,
             initialMask: topMostMask,
           });
+        } else if (topMostMask.locked) {
+          setStatusMessage("Door region selected. Pick a sunmica to apply only to this door.");
         } else {
           setStatusMessage("Freehand selections can be selected and deleted.");
         }
@@ -422,6 +541,13 @@ export function CanvasEditor({
       return;
     }
 
+    if (selectedMask?.locked) {
+      setStatusMessage(
+        "This is a locked template region. Use Clear all if you want to remove template masks.",
+      );
+      return;
+    }
+
     commitDocument((draft) => {
       draft.masks = draft.masks.filter((mask) => mask.id !== draft.selectedMaskId);
       draft.selectedMaskId = null;
@@ -502,6 +628,8 @@ export function CanvasEditor({
           selectedMaskBounds={selectedMask ? getMaskBounds(selectedMask) : null}
           selectedTexture={selectedTexture}
           onPickSample={resetToSample}
+          onPickWardrobe={resetToWardrobeTemplate}
+          onPickTvCabin={resetToTvCabinTemplate}
           onUploadClick={() => fileInputRef.current?.click()}
         />
 
@@ -516,6 +644,7 @@ export function CanvasEditor({
               canUndo={history.canUndo}
               canRedo={history.canRedo}
               hasSelection={Boolean(documentState.selectedMaskId)}
+              selectionLocked={Boolean(selectedMask?.locked)}
               maskCount={documentState.masks.length}
               onToolChange={setTool}
               onBlendModeChange={handleBlendModeChange}

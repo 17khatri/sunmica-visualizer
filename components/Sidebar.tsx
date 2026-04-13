@@ -9,6 +9,8 @@ type SidebarProps = {
   selectedMaskBounds: { width: number; height: number } | null;
   selectedTexture: TextureDefinition;
   onPickSample: () => void;
+  onPickWardrobe: () => void;
+  onPickTvCabin: () => void;
   onUploadClick: () => void;
 };
 
@@ -21,6 +23,8 @@ export function Sidebar({
   selectedMaskBounds,
   selectedTexture,
   onPickSample,
+  onPickWardrobe,
+  onPickTvCabin,
   onUploadClick,
 }: SidebarProps) {
   return (
@@ -50,6 +54,20 @@ export function Sidebar({
             className="rounded-full border border-stone-900/12 bg-stone-100 px-4 py-2.5 text-sm font-semibold text-stone-800 transition hover:bg-stone-200"
           >
             Load sample
+          </button>
+          <button
+            type="button"
+            onClick={onPickWardrobe}
+            className="rounded-full border border-stone-900/12 bg-stone-100 px-4 py-2.5 text-sm font-semibold text-stone-800 transition hover:bg-stone-200"
+          >
+            Wardrobe template
+          </button>
+          <button
+            type="button"
+            onClick={onPickTvCabin}
+            className="rounded-full border border-stone-900/12 bg-stone-100 px-4 py-2.5 text-sm font-semibold text-stone-800 transition hover:bg-stone-200"
+          >
+            TV cabin template
           </button>
         </div>
       </div>

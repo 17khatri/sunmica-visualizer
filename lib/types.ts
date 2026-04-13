@@ -1,6 +1,6 @@
 export type BlendMode = "multiply" | "overlay" | "soft-light";
 
-export type EditorTool = "inspect" | "rect" | "free";
+export type EditorTool = "inspect" | "auto" | "rect" | "free";
 
 export type EditorFocus = "upload" | "editor";
 
@@ -8,6 +8,7 @@ export type RectMask = {
   id: string;
   type: "rect";
   textureId: string;
+  locked?: boolean;
   x: number;
   y: number;
   width: number;
@@ -20,12 +21,27 @@ export type FreeMask = {
   id: string;
   type: "free";
   textureId: string;
+  locked?: boolean;
   points: { x: number; y: number }[];
   stageWidth: number;
   stageHeight: number;
 };
 
-export type MaskShape = RectMask | FreeMask;
+export type BitmapMask = {
+  id: string;
+  type: "bitmap";
+  textureId: string;
+  locked?: boolean;
+  width: number;
+  height: number;
+  rle: number[];
+  bbox?: { x: number; y: number; w: number; h: number };
+  confidence?: number;
+  stageWidth: number;
+  stageHeight: number;
+};
+
+export type MaskShape = RectMask | FreeMask | BitmapMask;
 
 export type TextureDefinition = {
   id: string;
